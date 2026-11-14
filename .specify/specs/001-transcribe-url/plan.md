@@ -49,7 +49,7 @@ type AudioConverter interface {
     ToWAV16k(ctx context.Context, in, out string) error
 }
 type Transcriber interface {
-    Transcribe(ctx context.Context, wav, lang string) (segs []transcript.Segment, detectedLang string, err error)
+    Transcribe(ctx context.Context, wav, lang, prompt string) (segs []transcript.Segment, detectedLang string, err error)
 }
 type Deps struct {
     Downloader  Downloader
@@ -59,6 +59,9 @@ type Deps struct {
     Now         func() time.Time
     Stdout, Stderr io.Writer
     ConfigPath  string
+    TempDir     string       // pai do diretório temporário; "" = padrão do sistema
+    HTTPClient  *http.Client // usado por doctor --install-model
+    Model       model.Spec   // zero = model.LargeV3Turbo
 }
 ```
 

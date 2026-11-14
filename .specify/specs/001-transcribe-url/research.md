@@ -31,9 +31,11 @@ Os itens marcados como "confirmar no spike" dependem das ASSUMPTIONS 1–3 da sp
 
 ### yt-dlp
 
+Flags comuns a toda chamada (estado atual em `internal/tools/ytdlp.go`): `--ignore-config --no-playlist --no-progress --use-extractors youtube,twitter`. Downloads acrescentam `--match-filters "!is_live & display_id='<id>'"` (auditoria S2/S5).
+
 - Metadados: `--ignore-config --no-playlist --dump-single-json -- <url>`.
 - Legenda manual: `--ignore-config --no-playlist --skip-download --write-subs --no-write-auto-subs --sub-langs <código exato> --sub-format vtt -o <dir>/%(id)s.%(ext)s -- <url>`.
-- Áudio: `--ignore-config --no-playlist -f bestaudio/best -o <dir>/%(id)s.%(ext)s -- <url>`.
+- Áudio: `--ignore-config --no-playlist -f bestaudio/best --max-filesize 4G -o <dir>/audio.%(ext)s -- <url>`.
 - Cookies (opt-in): `--cookies <arquivo>`.
 - Campos do JSON usados: `id`, `title`, `uploader`, `uploader_id`, `channel`, `upload_date` (`YYYYMMDD`), `duration`, `description`, `webpage_url`, `subtitles` (só manuais; `automatic_captions` é ignorado). Confirmar no spike para o X.
 
@@ -49,7 +51,7 @@ Achados do spike (2026-09-25):
 
 ### whisper-cli
 
-`-m <modelo> -f <wav> -l <auto|pt|en> -oj -of <dir>/out`, que gera `<dir>/out.json` com `result.language` e `transcription[]` (`offsets.from`/`offsets.to` em ms, `text`). Confirmar formato exato no spike e salvar a saída real em `testdata/`. O padrão do `-l` é `en`, então clipscribe sempre passa `-l` de forma explícita (`auto` quando não há `--lang`).
+`-m <modelo> -f <wav> -l <auto|pt|en> -oj -of <dir>/whisper -np [--prompt <nomes>]`, que gera `<dir>/whisper.json` com `result.language` e `transcription[]` (`offsets.from`/`offsets.to` em ms, `text`). Confirmar formato exato no spike e salvar a saída real em `testdata/`. O padrão do `-l` é `en`, então clipscribe sempre passa `-l` de forma explícita (`auto` quando não há `--lang`).
 
 ## Dependências Go
 

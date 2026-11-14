@@ -57,3 +57,13 @@ Feitas em 2026-09-26: título do X vem do texto do post, o Whisper recebe `--pro
 - Tempo real do post do X: 648 s de ponta a ponta. A maior parte foi o download HLS do X (~270 KB/s). O Whisper levou cerca de 80 s.
 - O `title` do X vem truncado pelo `yt-dlp` (`"lauren - here's how ... ori..."`). Usar `description` como título no X deixaria o frontmatter mais útil.
 - O Whisper errou nomes próprios no post do X (o handle `poteto` virou outra palavra). Um `--prompt` com o nome do autor pode ajudar.
+
+## Re-verificação 2026-11-14 (0.2.1)
+
+Esta seção não altera o relatório acima, que vale para 0.1.0.
+
+- `go test ./...`: 95 testes, 0 falhas, offline.
+- `go vet` e `staticcheck` (`make lint`): limpos. Antes desta data o `make lint` falhava com ST1018 por causa de caracteres bidi literais em `internal/vault/file_fuzz_test.go`; agora eles são escapes `\u202e`/`\u200b`.
+- AC5.2: `--force` com `--out` relativo criava um segundo arquivo `"<nome> (<id>)"` em vez de substituir o existente, porque `within` comparava caminho relativo com absoluto. Corrigido; teste `TestWithinResolvesRelativeDir`.
+- AC5.4: no caminho de legenda, `--keep-audio` anunciava um WAV inexistente. Agora só anuncia se o arquivo existir.
+- Continua aberta a ASSUMPTION 4.

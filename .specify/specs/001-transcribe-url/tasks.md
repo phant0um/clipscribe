@@ -46,10 +46,10 @@ Checkpoint: todos os ACs das US1–US6 verdes com fakes.
 
 ## Fase 4 — Adapters reais
 
-- [x] T050 [P] → T041. Testes da montagem de argumentos do yt-dlp (`--ignore-config`, `--` antes da URL, `--cookies` só se passado, nunca `--exec`). `internal/media/ytdlp_test.go`.
-- [x] T051 → T050. Implementar adapter yt-dlp. `internal/media/ytdlp.go`.
-- [x] T052 [P] → T041. Testes de argumentos do ffmpeg e do whisper-cli. `internal/media/ffmpeg_test.go`, `internal/media/whisper_test.go`.
-- [x] T053 → T052. Implementar adapters. `internal/media/ffmpeg.go`, `internal/media/whisper.go`.
+- [x] T050 [P] → T041. Testes da montagem de argumentos do yt-dlp (`--ignore-config`, `--` antes da URL, `--cookies` só se passado, nunca `--exec`). `internal/tools/tools_test.go`.
+- [x] T051 → T050. Implementar adapter yt-dlp. `internal/tools/ytdlp.go`.
+- [x] T052 [P] → T041. Testes de argumentos do ffmpeg e do whisper-cli. `internal/tools/tools_test.go`.
+- [x] T053 → T052. Implementar adapters. `internal/tools/ffmpeg.go`, `internal/tools/whisper.go`.
 
 ## Fase 5 — Doctor e modelo (US7)
 
@@ -58,7 +58,7 @@ Checkpoint: todos os ACs das US1–US6 verdes com fakes.
 
 ## Fase 6 — Integração e verificação
 
-- [x] T070 → T051–T061. Teste com build tag `integration`: vídeo real do YouTube e post real do X (AC1.7, AC2.1). `internal/app/integration_test.go`.
+- [x] T070 → T051–T061. Teste com build tag `integration`: vídeo real do YouTube e post real do X (AC1.7, AC2.1). `internal/tools/integration_test.go`.
 - [x] T071 → T070. Rodar `clipscribe` num vídeo real para o vault e confirmar que o F0 do pipeline-drain o detecta (AC8.1).
 - [x] T072 → T070. `fullstack-security-audit` no repositório. Corrigir achados.
 - [x] T073 → T072. README e instalação com `content-synthesis`.

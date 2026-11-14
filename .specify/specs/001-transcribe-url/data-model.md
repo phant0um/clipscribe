@@ -15,7 +15,9 @@ type Video struct {
     Published   time.Time     // zero se desconhecido
     Duration    time.Duration
     Description string
-    ManualSubs  []string      // códigos de idioma com legenda manual
+    Language    string        // idioma falado; vazio se desconhecido
+    ManualSubs  []string      // códigos de idioma com legenda manual, ordenados
+    Live        bool          // ao vivo ou agendado; recusado
 }
 
 // Segment: trecho de fala, vindo de legenda ou do Whisper.
@@ -29,11 +31,13 @@ type Paragraph struct {
     Text  string
 }
 
-type Transcript struct {
+// Doc (pacote transcript): tudo que o render precisa.
+type Doc struct {
     Video       Video
     Lang        string // "pt" | "en" | outro detectado
     Transcriber string // "captions-manual" | "whisper-large-v3-turbo"
     AudioSHA256 string // vazio quando veio de legenda
+    Created     time.Time
     Segments    []Segment
 }
 ```
