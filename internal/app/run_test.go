@@ -26,6 +26,7 @@ type fakes struct {
 	video     media.Video
 	probeErr  error
 	transErr  error
+	convErr   error
 	onTrans   func()
 	probes    int
 	captions  []string
@@ -61,6 +62,9 @@ func (f *fakes) FetchAudio(ctx context.Context, url, dir string, o FetchOpts) (s
 }
 
 func (f *fakes) ToWAV16k(ctx context.Context, in, out string) error {
+	if f.convErr != nil {
+		return f.convErr
+	}
 	return os.WriteFile(out, []byte("fake wav"), 0o600)
 }
 
@@ -328,6 +332,79 @@ func TestKeepAudio(t *testing.T) { // AC5.4
 	}
 	if b, err := os.ReadFile(wav); err != nil || string(b) != "fake wav" {
 		t.Errorf("wav %q: %v", wav, err)
+	}
+}
+
+// runDir returns the per-run temp dir under e.tmpDir, or fails if there is none.
+func (e *env) runDir(t *testing.T) string {
+	t.Helper()
+	entries, _ := os.ReadDir(e.tmpDir)
+	if len(entries) != 1 || !entries[0].IsDir() {
+		t.Fatalf("want one per-run temp dir, got %v", entries)
+	}
+	return filepath.Join(e.tmpDir, entries[0].Name())
+}
+
+func (e *env) onlyWavKept(t *testing.T) {
+	t.Helper()
+	entries, _ := os.ReadDir(e.runDir(t))
+	if len(entries) != 1 || entries[0].Name() != "audio.wav" {
+		t.Errorf("kept %v, want only audio.wav", entries)
+	}
+}
+
+func TestKeepAudioWhisperKeepsOnlyWav(t *testing.T) { // AC5.4
+	e := newEnv(t, "youtube-pt-nosubs.json")
+	if code := e.run(ptURL, "--keep-audio"); code != ExitOK {
+		t.Fatalf("exit %d: %s", code, e.err)
+	}
+	e.onlyWavKept(t)
+}
+
+func TestKeepAudioFailureKeepsOnlyWav(t *testing.T) { // AC5.4, AC5.3
+	e := newEnv(t, "youtube-pt-nosubs.json")
+	e.f.transErr = errors.New("whisper crashed")
+	if code := e.run(ptURL, "--keep-audio"); code != ExitRuntime {
+		t.Fatalf("exit %d", code)
+	}
+	e.onlyWavKept(t)
+}
+
+func TestKeepAudioFailureBeforeWavRemovesTemp(t *testing.T) {
+	e := newEnv(t, "youtube-pt-nosubs.json")
+	e.f.convErr = errors.New("ffmpeg exploded")
+	if code := e.run(ptURL, "--keep-audio"); code != ExitRuntime {
+		t.Fatalf("exit %d", code)
+	}
+	e.tmpEmpty(t)
+}
+
+func TestOutDirIsDedupedWithoutDedupDirs(t *testing.T) { // AC5.1
+	e := newEnv(t, "youtube-pt-nosubs.json")
+	dir := t.TempDir()
+	elsewhere := t.TempDir()
+	cfg := `{"out_dir":"` + e.outDir + `","dedup_dirs":["` + elsewhere + `"],"model_path":"` + filepath.Join(filepath.Dir(e.outDir), "model.bin") + `"}`
+	os.WriteFile(e.d.ConfigPath, []byte(cfg), 0o600)
+
+	if code := e.run(ptURL, "--out", dir); code != ExitOK {
+		t.Fatalf("first run: exit %d: %s", code, e.err)
+	}
+	e.out.Reset()
+	if code := e.run(ptURL, "--out", dir); code != ExitOK {
+		t.Fatalf("second run: exit %d: %s", code, e.err)
+	}
+	entries, _ := os.ReadDir(dir)
+	var mds []string
+	for _, en := range entries {
+		if filepath.Ext(en.Name()) == ".md" {
+			mds = append(mds, en.Name())
+		}
+	}
+	if len(mds) != 1 {
+		t.Errorf("want 1 .md in --out dir, got %v", mds)
+	}
+	if got := strings.TrimSpace(e.out.String()); got != filepath.Join(dir, mds[0]) {
+		t.Errorf("stdout = %q, want existing clipping", got)
 	}
 }
 

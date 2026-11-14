@@ -153,7 +153,7 @@ func transcribe(ctx context.Context, d Deps, cfg Config, opt options, target med
 
 	existing := ""
 	if opt.format == "md" {
-		p, found, err := vault.Find(cfg.DedupDirs, v.Platform, v.ID)
+		p, found, err := vault.Find(dedupSearchDirs(cfg.DedupDirs, outDir), v.Platform, v.ID)
 		if err != nil {
 			return fail(d, fmt.Errorf("search existing clippings: %w", err))
 		}
@@ -171,15 +171,7 @@ func transcribe(ctx context.Context, d Deps, cfg Config, opt options, target med
 	if err != nil {
 		return fail(d, err)
 	}
-	if opt.keepAudio {
-		defer func() {
-			if wav := filepath.Join(tmp, "audio.wav"); fileExists(wav) {
-				fmt.Fprintf(d.Stderr, "audio kept: %s\n", wav)
-			}
-		}()
-	} else {
-		defer os.RemoveAll(tmp)
-	}
+	defer cleanupTemp(d, tmp, opt.keepAudio)
 
 	doc := transcript.Doc{Video: v, Created: d.Now()}
 	spoken := v.Language
@@ -207,6 +199,23 @@ func transcribe(ctx context.Context, d Deps, cfg Config, opt options, target med
 	}
 	fmt.Fprintln(d.Stdout, path)
 	return ExitOK
+}
+
+// cleanupTemp removes the per-run temp dir. With keepAudio, only audio.wav
+// survives, and only if it was produced; everything else is deleted, even on failure.
+func cleanupTemp(d Deps, tmp string, keepAudio bool) {
+	wav := filepath.Join(tmp, "audio.wav")
+	if !keepAudio || !fileExists(wav) {
+		os.RemoveAll(tmp)
+		return
+	}
+	entries, _ := os.ReadDir(tmp)
+	for _, e := range entries {
+		if e.Name() != "audio.wav" {
+			os.RemoveAll(filepath.Join(tmp, e.Name()))
+		}
+	}
+	fmt.Fprintf(d.Stderr, "audio kept: %s\n", wav)
 }
 
 func captions(ctx context.Context, d Deps, url, code, dir string, fo FetchOpts) ([]transcript.Segment, error) {
@@ -351,6 +360,24 @@ func within(path, dir string) bool {
 	}
 	rel, err := filepath.Rel(absDir, absPath)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// dedupSearchDirs returns the configured dedup dirs plus outDir, so a repeat
+// run with --out skips a clipping already written there. It never mutates dirs.
+func dedupSearchDirs(dirs []string, outDir string) []string {
+	out := append([]string{}, dirs...)
+	for _, d := range dirs {
+		if sameDir(d, outDir) {
+			return out
+		}
+	}
+	return append(out, outDir)
+}
+
+func sameDir(a, b string) bool {
+	absA, err1 := filepath.Abs(a)
+	absB, err2 := filepath.Abs(b)
+	return err1 == nil && err2 == nil && absA == absB
 }
 
 func fileExists(path string) bool {
