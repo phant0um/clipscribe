@@ -1,4 +1,4 @@
-.PHONY: test vet lint build
+.PHONY: test vet lint build fuzz
 test:
 	go test ./...
 vet:

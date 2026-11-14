@@ -93,7 +93,7 @@ func Run(ctx context.Context, args []string, d Deps) int {
 	if args[0] == "doctor" {
 		return runDoctor(ctx, args[1:], d)
 	}
-	opt, err := parseArgs(args, d.Stderr)
+	opt, err := parseArgs(args)
 	if err != nil {
 		fmt.Fprintf(d.Stderr, "clipscribe: %v\n%s", err, usage)
 		return ExitUsage
@@ -172,7 +172,11 @@ func transcribe(ctx context.Context, d Deps, cfg Config, opt options, target med
 		return fail(d, err)
 	}
 	if opt.keepAudio {
-		defer fmt.Fprintf(d.Stderr, "audio kept: %s\n", filepath.Join(tmp, "audio.wav"))
+		defer func() {
+			if wav := filepath.Join(tmp, "audio.wav"); fileExists(wav) {
+				fmt.Fprintf(d.Stderr, "audio kept: %s\n", wav)
+			}
+		}()
 	} else {
 		defer os.RemoveAll(tmp)
 	}
@@ -252,7 +256,7 @@ func write(doc transcript.Doc, format, outDir, existing string) (string, error) 
 	return vault.Save(outDir, vault.FileName(doc.Video), doc.Video.ID, "."+format, data)
 }
 
-func parseArgs(args []string, stderr io.Writer) (options, error) {
+func parseArgs(args []string) (options, error) {
 	var o options
 	fs := flag.NewFlagSet("clipscribe", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -337,10 +341,21 @@ func fail(d Deps, err error) int {
 	return ExitRuntime
 }
 
-// within reports whether path is inside dir.
+// within reports whether path is inside dir. Both are made absolute first,
+// so a relative --out still matches an absolute dedup hit.
 func within(path, dir string) bool {
-	rel, err := filepath.Rel(dir, path)
+	absPath, err1 := filepath.Abs(path)
+	absDir, err2 := filepath.Abs(dir)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	rel, err := filepath.Rel(absDir, absPath)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func fileSHA256(path string) (string, error) {

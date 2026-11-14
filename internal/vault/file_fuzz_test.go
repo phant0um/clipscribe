@@ -14,7 +14,7 @@ import (
 func FuzzFileName(f *testing.F) {
 	f.Add("The science of spiciness", "poteto", "here's how", true)
 	f.Add("../../etc/passwd", "a/b", ".hidden", false)
-	f.Add("‮evil​", "x\x00y", "\n\r\t", true)
+	f.Add("\u202eevil\u200b", "x\x00y", "\n\r\t", true)
 	f.Add("..", "..", "..", true)
 	f.Fuzz(func(t *testing.T, title, author, desc string, isX bool) {
 		v := media.Video{Platform: media.YouTube, ID: "qD0_yWgifDM", Title: title, Author: author, Description: desc}

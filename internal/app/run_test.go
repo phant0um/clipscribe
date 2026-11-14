@@ -473,3 +473,14 @@ func TestWhisperPromptDropsControlCharacters(t *testing.T) {
 		t.Errorf("prompt = %q", e.f.prompt)
 	}
 }
+
+func TestWithinResolvesRelativeDir(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if !within(filepath.Join(dir, "a.md"), ".") {
+		t.Error("absolute path inside relative dir not detected")
+	}
+	if within(filepath.Join(filepath.Dir(dir), "a.md"), ".") {
+		t.Error("path outside dir reported as inside")
+	}
+}
